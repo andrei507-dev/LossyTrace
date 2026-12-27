@@ -1,0 +1,118 @@
+# Сборка программы для Windows и Mac на компьютерах GitHub.
+# Метка версии вида v0.1.1: сборка и выпуск в Releases, версия берётся из Cargo.toml.
+# Ветка test: то же без выпуска и проверка программы на Mac со снимками экрана (артефакт mac-check).
+name: Сборка
+
+on:
+  push:
+    tags: ["v*"]
+    branches: [test]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Проверки
+        run: cargo test --release --locked
+
+      # RUSTFLAGS и CFLAGS убирают из exe пути компьютера, где идёт сборка.
+      - name: Сборка
+        shell: pwsh
+        run: |
+          $env:RUSTFLAGS = "--remap-path-prefix=$env:USERPROFILE=~"
+          $env:CFLAGS = "-d1trimfile:$env:USERPROFILE\"
+          cargo build --release --locked
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item target/release/LossyTrace.exe out/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: out/LossyTrace.exe
+          if-no-files-found: error
+
+  # Свободного Mac у GitHub часто нет, задание тогда отменяется через 15 минут.
+  # Поэтому для выпуска просим три разных сразу, хватит одного. Для проверки берём Intel: он свободен чаще.
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.ref_type == 'tag' && '["macos-15", "macos-26", "macos-15-intel"]' || '["macos-15-intel"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Проверки
+        run: cargo test --release --locked
+
+      # Одна программа для процессоров Apple и Intel.
+      - name: Сборка
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          cargo build --release --locked --target aarch64-apple-darwin --target x86_64-apple-darwin
+          bash tools/mac_app.sh
+
+      - name: Проверка на Mac
+        if: github.ref_type == 'branch'
+        run: bash tools/mac_check.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always() && github.ref_type == 'branch'
+        with:
+          name: mac-check-${{ matrix.os }}
+          path: check
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-${{ matrix.os }}
+          path: LossyTrace-*-mac.zip
+          if-no-files-found: error
+
+  # Снимки в ветку mac-check, чтобы посмотреть их в браузере. После просмотра ветку можно удалить.
+  shots:
+    if: always() && github.ref_type == 'branch'
+    needs: mac
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mac-check-*
+      - run: |
+          git init -q -b mac-check
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add . && git commit -qm "Снимки проверки на Mac"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" mac-check
+
+  release:
+    if: ${{ always() && github.ref_type == 'tag' && needs.windows.result == 'success' }}
+    needs: [windows, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+
+      - name: В Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          test "v$version" = "$GITHUB_REF_NAME"
+          mac=$(ls out/mac-*/LossyTrace-"$version"-mac.zip | head -1)
+          unzip -tq "$mac"
+          gh release create "$GITHUB_REF_NAME" out/windows/LossyTrace.exe "$mac" THIRD-PARTY-LICENSES.txt --title "LossyTrace $version" --notes-file tools/release_notes.md

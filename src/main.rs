@@ -20,7 +20,7 @@ const SIZE: [f32; 2] = [1240.0, 800.0];
 const MIN_SIZE: [f32; 2] = [760.0, 480.0];
 
 /// Если программу закрыли свёрнутой, eframe запоминает размер 0×0 и место за экраном.
-/// Тогда открываемся в обычном размере там, где решит Windows.
+/// Тогда открываемся в обычном размере там, где решит система.
 fn fix_restored(mut v: eframe::egui::ViewportBuilder) -> eframe::egui::ViewportBuilder {
     if v.inner_size.is_some_and(|s| s.x < MIN_SIZE[0] || s.y < MIN_SIZE[1]) {
         v.position = None;

@@ -99,7 +99,7 @@ So a verdict is a reason to take a closer look, not a final judgment.
 - **Click a column header:** sort. Click again to reverse the order. The “Details” column cannot be sorted.
 - **The border between the table and the spectrogram:** drag it to change the size.
 - **The “Back to list” button or the Esc key:** hide the spectrogram so that the list fills the window again.
-- **F1:** open this help. **Esc:** close it.
+- **F1 (Fn+F1 on a Mac):** open this help. **Esc:** close it.
 
 The “Suspicious only” box keeps the “Suspicious” and “Doubtful” files in the list. The “Search” box looks in file and folder names.
 
@@ -112,9 +112,10 @@ The “Suspicious only” box keeps the “Suspicious” and “Doubtful” file
 
 For those who use the command line. The program checks a folder and writes the table straight away:
 
-- LossyTrace.exe --csv report.csv "D:\Music"
+- Windows: LossyTrace.exe --csv report.csv "D:\Music"
+- Mac: /Applications/LossyTrace.app/Contents/MacOS/LossyTrace --csv report.csv ~/Music
 
-You can list several folders and files. The table is in Russian if Windows is in Russian, otherwise in English. If a file with that name already exists, it is replaced.
+You can list several folders and files. The table is in Russian if your system is in Russian, otherwise in English. If a file with that name already exists, it is replaced.
 
 ## Formats and limits
 
@@ -134,6 +135,8 @@ You can list several folders and files. The table is in Russian if Windows is in
 Looks for traces of lossy compression in music files and helps you tell whether a file resembles a true original. It needs no installation and no internet connection, and your files are never sent anywhere.
 
 © 2026 andrei507-dev
+
+The program is free, under the MIT license: you may use, change and share it as long as you keep the author’s name. There is no warranty.
 
 Program page, new versions and source code:
 

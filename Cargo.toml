@@ -1,10 +1,11 @@
 [package]
 name = "lossytrace"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Finds traces of lossy compression in audio files by their spectrum"
 authors = ["andrei507-dev"]
 repository = "https://github.com/andrei507-dev/LossyTrace"
+license = "MIT"
 publish = false
 
 [[bin]]

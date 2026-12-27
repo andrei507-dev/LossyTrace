@@ -72,13 +72,17 @@ pub struct App {
 }
 
 pub fn setup_fonts(ctx: &egui::Context) {
-    // Родной шрифт Windows; если его нет, остаётся встроенный (кириллица в нём есть).
-    let dir = std::env::var_os("WINDIR").map(PathBuf::from).unwrap_or_else(|| "C:\\Windows".into()).join("Fonts");
+    // Системный шрифт; если его нет, остаётся встроенный (кириллица в нём есть).
+    let file = if cfg!(target_os = "macos") {
+        "/System/Library/Fonts/Supplemental/Arial.ttf".into()
+    } else {
+        std::env::var_os("WINDIR").map(PathBuf::from).unwrap_or_else(|| "C:\\Windows".into()).join("Fonts").join("segoeui.ttf")
+    };
     let mut fonts = egui::FontDefinitions::default();
     let list = fonts.families.entry(egui::FontFamily::Proportional).or_default();
-    if let Ok(b) = std::fs::read(dir.join("segoeui.ttf")) {
-        fonts.font_data.insert("segoe".into(), std::sync::Arc::new(egui::FontData::from_owned(b)));
-        list.insert(0, "segoe".into());
+    if let Ok(b) = std::fs::read(file) {
+        fonts.font_data.insert("system".into(), std::sync::Arc::new(egui::FontData::from_owned(b)));
+        list.insert(0, "system".into());
         ctx.set_fonts(fonts);
     }
     ctx.style_mut_of(egui::Theme::Dark, |s| s.visuals.widgets.noninteractive.fg_stroke.color = Color32::from_gray(208));
@@ -117,7 +121,15 @@ fn open_external(path: &Path, reveal: bool) {
         }
         let _ = c.spawn();
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        let mut c = std::process::Command::new("open");
+        if reveal {
+            c.arg("-R");
+        }
+        let _ = c.arg(path).spawn();
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         let p = if reveal { path.parent().unwrap_or(path) } else { path };
         let _ = std::process::Command::new("xdg-open").arg(p).spawn();
@@ -415,7 +427,7 @@ impl App {
                             self.lang = v;
                         }
                     }
-                    if ui.button(l.s("Справка", "Help")).on_hover_text("F1").clicked() {
+                    if ui.button(l.s("Справка", "Help")).on_hover_text(if cfg!(target_os = "macos") { "Fn+F1" } else { "F1" }).clicked() {
                         self.open_help(ctx);
                     }
                     if wide {
