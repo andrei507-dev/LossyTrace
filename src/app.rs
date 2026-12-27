@@ -1,5 +1,6 @@
 //! Окно программы.
 use crate::analysis::{Fail, Report, Verdict};
+use crate::help;
 use crate::lang::{time, Lang};
 use crate::plot::Plot;
 use crate::report;
@@ -67,6 +68,7 @@ pub struct App {
     view_rect: Option<egui::Rect>,
     save_png: Option<PathBuf>,
     note: Option<(String, Instant)>,
+    help: bool,
 }
 
 fn setup_fonts(ctx: &egui::Context) {
@@ -163,6 +165,7 @@ impl App {
             view_rect: None,
             save_png: None,
             note: None,
+            help: false,
         };
         if !args.is_empty() {
             app.add(&cc.egui_ctx, args);
@@ -304,6 +307,13 @@ impl App {
         });
     }
 
+    fn open_help(&mut self, ctx: &egui::Context) {
+        if self.help {
+            help::focus(ctx);
+        }
+        self.help = true;
+    }
+
     fn say(&mut self, s: String) {
         self.note = Some((s, Instant::now()));
     }
@@ -358,6 +368,8 @@ impl App {
 
     fn toolbar(&mut self, ctx: &egui::Context) {
         let l = self.lang;
+        // в узком окне поиск и галочка не помещаются рядом с кнопками
+        let wide = ctx.screen_rect().width() >= 1060.0;
         egui::TopBottomPanel::top("bar").frame(egui::Frame::side_top_panel(&ctx.style()).inner_margin(8.0)).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 if ui.button(l.s("Открыть папку…", "Open folder…")).clicked() {
@@ -391,18 +403,30 @@ impl App {
                             self.lang = v;
                         }
                     }
-                    ui.separator();
-                    let e = egui::TextEdit::singleline(&mut self.find).hint_text(l.s("Поиск", "Search")).desired_width(150.0);
-                    if ui.add(e).changed() {
-                        self.dirty = true;
+                    if ui.button(l.s("Справка", "Help")).on_hover_text("F1").clicked() {
+                        self.open_help(ctx);
                     }
-                    let c = ui.checkbox(&mut self.only_bad, l.s("Только подозрительные", "Suspicious only"));
-                    if c.changed() {
-                        self.dirty = true;
+                    if wide {
+                        ui.separator();
+                        self.filters(ui);
                     }
                 });
             });
+            if !wide {
+                ui.with_layout(Layout::right_to_left(Align::Min), |ui| self.filters(ui));
+            }
         });
+    }
+
+    fn filters(&mut self, ui: &mut egui::Ui) {
+        let l = self.lang;
+        let e = egui::TextEdit::singleline(&mut self.find).hint_text(l.s("Поиск", "Search")).desired_width(150.0);
+        if ui.add(e).changed() {
+            self.dirty = true;
+        }
+        if ui.checkbox(&mut self.only_bad, l.s("Только подозрительные", "Suspicious only")).changed() {
+            self.dirty = true;
+        }
     }
 
     fn save_table(&mut self) {
@@ -636,7 +660,7 @@ impl App {
                     let row = &self.rows[i];
                     t.set_selected(self.selected == Some(i));
                     let rep = row.res.as_ref().and_then(|r| r.as_ref().ok());
-                    t.col(|ui| match &row.res {
+                    let (_, cell) = t.col(|ui| match &row.res {
                         Some(Ok(r)) => {
                             ui.label(RichText::new(l.verdict(r.verdict)).color(verdict_color(r.verdict, dark)));
                         }
@@ -647,6 +671,9 @@ impl App {
                             ui.weak("…");
                         }
                     });
+                    if let Some(r) = rep {
+                        cell.on_hover_text(l.verdict_hint(r.verdict));
+                    }
                     let cell = |ui: &mut egui::Ui, s: String| {
                         ui.add(egui::Label::new(s).truncate());
                     };
@@ -710,6 +737,12 @@ impl eframe::App for App {
         self.status(ctx);
         self.details(ctx);
         self.table(ctx);
+        if ctx.input(|i| i.key_pressed(Key::F1)) {
+            self.open_help(ctx);
+        }
+        if self.help {
+            self.help = help::show(ctx, self.lang);
+        }
         if ctx.input(|i| !i.raw.hovered_files.is_empty()) {
             let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::new("drop")));
             let r = ctx.screen_rect();

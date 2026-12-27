@@ -35,6 +35,32 @@ impl Lang {
         }
     }
 
+    /// Всплывающая подсказка к оценке.
+    pub fn verdict_hint(self, v: Verdict) -> &'static str {
+        match v {
+            Verdict::Fake => self.s(
+                "Резкий срез высоких частот, как у сжатых файлов, или завышенная частота дискретизации. Посмотрите спектрограмму и поищите другой источник.",
+                "A sharp treble cutoff, as in lossy files, or an inflated sample rate. Check the spectrogram and look for another source.",
+            ),
+            Verdict::Doubt => self.s(
+                "Срез слабый или около 20 кГц. Это может быть и след MP3 320, и особенность честной записи.",
+                "The cutoff is weak or near 20 kHz. It may be a trace of MP3 320 or a feature of an honest recording.",
+            ),
+            Verdict::Unclear => self.s(
+                "В записи мало высоких частот, по спектру судить нельзя. Это не значит, что файл плохой.",
+                "Too little treble to judge by the spectrum. This does not mean the file is bad.",
+            ),
+            Verdict::Good => self.s(
+                "Следов сжатия не видно. Это не доказательство оригинала: FLAC из AAC 256 или MP3 V0 обычно не распознаётся.",
+                "No traces of compression found. This does not prove an original: a FLAC made from AAC 256 or MP3 V0 is usually not detected.",
+            ),
+            Verdict::Lossy => self.s(
+                "Обычный сжатый файл, признаков завышенного битрейта нет.",
+                "An ordinary lossy file with no sign of an inflated bitrate.",
+            ),
+        }
+    }
+
     pub fn reason(self, r: &Report) -> String {
         let ru = self == Lang::Ru;
         match &r.reason {
