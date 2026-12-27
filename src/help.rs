@@ -33,7 +33,7 @@ pub fn show(ctx: &egui::Context, l: Lang) -> bool {
     })
 }
 
-/// Простая разметка: `## `, `### `, `- `, `**жирный**`. Одна строка — один абзац.
+/// Простая разметка: `## `, `### `, `- `, `**жирный**`, строка-ссылка `https://…`, `{version}`. Одна строка — один абзац.
 fn render(ui: &mut egui::Ui, md: &str) {
     for line in md.lines().map(str::trim).filter(|s| !s.is_empty()) {
         if let Some(h) = line.strip_prefix("### ") {
@@ -49,8 +49,10 @@ fn render(ui: &mut egui::Ui, md: &str) {
                 ui.label("•");
                 ui.add(egui::Label::new(rich(ui, t)).wrap());
             });
+        } else if line.starts_with("https://") {
+            ui.hyperlink(line);
         } else {
-            ui.add(egui::Label::new(rich(ui, line)).wrap());
+            ui.add(egui::Label::new(rich(ui, &line.replace("{version}", env!("CARGO_PKG_VERSION")))).wrap());
         }
     }
     ui.add_space(12.0);
@@ -73,7 +75,7 @@ mod tests {
     use crate::analysis::Verdict;
 
     fn shape(l: Lang) -> Vec<&'static str> {
-        text(l).lines().filter(|s| !s.trim().is_empty()).map(|s| s.split(' ').next().unwrap()).map(|m| if ["##", "###", "-"].contains(&m) { m } else { "p" }).collect()
+        text(l).lines().filter(|s| !s.trim().is_empty()).map(|s| s.split(' ').next().unwrap()).map(|m| if ["##", "###", "-"].contains(&m) || m.starts_with("https://") { m } else { "p" }).collect()
     }
 
     #[test]

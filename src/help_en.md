@@ -126,3 +126,19 @@ You can list several folders and files. The table is in Russian if Windows is in
 - If there are more than two channels, only the first two are checked.
 - If a file has several audio tracks, only one is checked.
 - The program checks an even sample along the whole length of a recording, not every moment.
+
+## About
+
+**LossyTrace**, version {version}
+
+Looks for traces of lossy compression in music files and helps you tell whether a file resembles a true original. It needs no installation and no internet connection, and your files are never sent anywhere.
+
+© 2026 andrei507-dev
+
+Program page, new versions and source code:
+
+https://github.com/andrei507-dev/LossyTrace
+
+The program is written in Rust. The window is built with egui, sound is read by Symphonia and libopus, and the spectrum is computed by RealFFT. The full list of libraries and their licenses:
+
+https://github.com/andrei507-dev/LossyTrace/blob/main/THIRD-PARTY-LICENSES.txt
