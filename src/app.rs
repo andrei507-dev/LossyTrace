@@ -2,6 +2,7 @@
 use crate::analysis::{Fail, Report, Verdict};
 use crate::help;
 use crate::lang::{time, Lang};
+use crate::picture;
 use crate::plot::Plot;
 use crate::report;
 use crate::scan::{self, Msg, Queue, Stop};
@@ -65,13 +66,12 @@ pub struct App {
     view: View,
     view_id: u64,
     view_stop: Stop,
-    view_rect: Option<egui::Rect>,
     save_png: Option<PathBuf>,
     note: Option<(String, Instant)>,
     help: bool,
 }
 
-fn setup_fonts(ctx: &egui::Context) {
+pub fn setup_fonts(ctx: &egui::Context) {
     // Родной шрифт Windows; если его нет, остаётся встроенный (кириллица в нём есть).
     let dir = std::env::var_os("WINDIR").map(PathBuf::from).unwrap_or_else(|| "C:\\Windows".into()).join("Fonts");
     let mut fonts = egui::FontDefinitions::default();
@@ -93,7 +93,7 @@ fn setup_fonts(ctx: &egui::Context) {
     });
 }
 
-fn verdict_color(v: Verdict, dark: bool) -> Color32 {
+pub fn verdict_color(v: Verdict, dark: bool) -> Color32 {
     let (d, l) = match v {
         Verdict::Fake => ((255, 110, 100), (196, 38, 30)),
         Verdict::Doubt => ((245, 185, 70), (160, 95, 0)),
@@ -122,6 +122,22 @@ fn open_external(path: &Path, reveal: bool) {
         let p = if reveal { path.parent().unwrap_or(path) } else { path };
         let _ = std::process::Command::new("xdg-open").arg(p).spawn();
     }
+}
+
+/// Технические данные файла одной строкой.
+pub fn facts(l: Lang, r: &Report) -> String {
+    let mut s = format!("{} · {}", r.info.codec, l.khz(r.info.rate as f32));
+    if let Some(b) = r.info.bits {
+        s += &format!(" · {b} {}", l.s("бит", "bit"));
+    }
+    s += &format!(" · {} {} · {}", r.info.kbps, l.s("кбит/с", "kbps"), time(r.info.seconds));
+    if r.cutoff.is_some() {
+        s += &format!(" · {} {:.0} {}", l.s("обрыв", "drop"), r.drop_db, l.s("дБ", "dB"));
+    }
+    if r.info.bad_packets > 0 {
+        s += &format!(" · {}: {}", l.s("повреждённых блоков", "damaged blocks"), r.info.bad_packets);
+    }
+    s
 }
 
 impl App {
@@ -162,7 +178,6 @@ impl App {
             view: View::None,
             view_id: 0,
             view_stop: Stop::default(),
-            view_rect: None,
             save_png: None,
             note: None,
             help: false,
@@ -223,10 +238,7 @@ impl App {
         self.done = 0;
         self.started = None;
         self.took = Duration::ZERO;
-        self.selected = None;
-        self.view_stop.store(true, Ordering::Relaxed);
-        self.view_id += 1;
-        self.view = View::None;
+        self.close_view();
     }
 
     fn finish_clock(&mut self) {
@@ -497,9 +509,11 @@ impl App {
             let row = &self.rows[i];
             let mut cutoff = None;
             let mut save = false;
+            let mut close = false;
             ui.horizontal(|ui| {
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    let ready = matches!(self.view, View::Ready(_));
+                    close = ui.button(l.s("К списку", "Back to list")).on_hover_text("Esc").clicked();
+                    let ready = matches!(self.view, View::Ready(_)) && matches!(row.res, Some(Ok(_)));
                     save = ui.add_enabled(ready, egui::Button::new(l.s("Сохранить картинку…", "Save image…"))).clicked();
                     if ui.button(l.s("Показать в папке", "Show in folder")).clicked() {
                         open_external(&row.path, true);
@@ -516,18 +530,7 @@ impl App {
                     ui.horizontal_wrapped(|ui| {
                         ui.label(RichText::new(l.verdict(r.verdict)).strong().color(verdict_color(r.verdict, dark)));
                         ui.label(l.reason(r));
-                        let mut s = format!("{} · {}", r.info.codec, l.khz(r.info.rate as f32));
-                        if let Some(b) = r.info.bits {
-                            s += &format!(" · {b} {}", l.s("бит", "bit"));
-                        }
-                        s += &format!(" · {} {} · {}", r.info.kbps, l.s("кбит/с", "kbps"), time(r.info.seconds));
-                        if r.cutoff.is_some() {
-                            s += &format!(" · {} {:.0} {}", l.s("обрыв", "drop"), r.drop_db, l.s("дБ", "dB"));
-                        }
-                        if r.info.bad_packets > 0 {
-                            s += &format!(" · {}: {}", l.s("повреждённых блоков", "damaged blocks"), r.info.bad_packets);
-                        }
-                        ui.weak(s);
+                        ui.weak(facts(l, r));
                     });
                 }
                 Some(Err(e)) => {
@@ -537,7 +540,6 @@ impl App {
                     ui.weak(l.s("В очереди на проверку…", "Waiting to be checked…"));
                 }
             }
-            self.view_rect = Some(ui.available_rect_before_wrap());
             match &self.view {
                 View::Ready(p) => p.show(ui, l, cutoff),
                 View::Loading => {
@@ -553,32 +555,42 @@ impl App {
                 let d = rfd::FileDialog::new().add_filter("PNG", &["png"]).set_file_name(format!("{name}.png"));
                 if let Some(p) = d.save_file() {
                     self.save_png = Some(p);
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default()));
+                    ctx.request_repaint();
                 }
+            }
+            if close {
+                self.close_view();
             }
         });
     }
 
-    fn take_screenshot(&mut self, ctx: &egui::Context) {
-        let shot = ctx.input(|i| {
-            i.events.iter().find_map(|e| match e {
-                egui::Event::Screenshot { image, .. } => Some(image.clone()),
-                _ => None,
-            })
-        });
-        let Some(img) = shot else { return };
-        if let (Some(path), Some(rect)) = (self.save_png.take(), self.view_rect) {
-            let img = img.region(&rect, Some(ctx.pixels_per_point()));
-            let buf: Vec<u8> = img.pixels.iter().flat_map(|c| [c.r(), c.g(), c.b()]).collect();
-            let ok = image::save_buffer(&path, &buf, img.size[0] as u32, img.size[1] as u32, image::ColorType::Rgb8).is_ok();
-            let l = self.lang;
-            self.say(if ok { l.s("Картинка сохранена", "Image saved") } else { l.s("Не удалось сохранить картинку", "Could not save the image") }.into());
-        }
+    fn save_picture(&mut self, frame: &eframe::Frame) {
+        let Some(path) = self.save_png.take() else { return };
+        let l = self.lang;
+        let row = self.selected.map(|i| &self.rows[i]);
+        let ok = match (frame.gl(), row, &self.view) {
+            (Some(gl), Some(Row { name, res: Some(Ok(r)), .. }), View::Ready(p)) => {
+                picture::save(gl, &path, l, name, r, &p.spec).is_ok()
+            }
+            _ => false,
+        };
+        self.say(if ok { l.s("Картинка сохранена", "Image saved") } else { l.s("Не удалось сохранить картинку", "Could not save the image") }.into());
+    }
+
+    /// Убрать спектрограмму, чтобы список снова занял всё окно.
+    fn close_view(&mut self) {
+        self.selected = None;
+        self.view_stop.store(true, Ordering::Relaxed);
+        self.view_id += 1;
+        self.view = View::None;
     }
 
     fn keys(&mut self, ctx: &egui::Context) {
         if self.order.is_empty() || ctx.memory(|m| m.focused().is_some()) {
             return;
+        }
+        if self.selected.is_some() && ctx.input(|i| i.key_pressed(Key::Escape)) {
+            self.close_view();
         }
         let d = ctx.input(|i| i.num_presses(Key::ArrowDown) as i64 - i.num_presses(Key::ArrowUp) as i64);
         if d != 0 {
@@ -726,11 +738,11 @@ impl App {
 }
 
 impl eframe::App for App {
-    fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+    fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         self.receive(ctx);
         let dropped: Vec<PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().filter_map(|f| f.path.clone()).collect());
         self.add(ctx, dropped);
-        self.take_screenshot(ctx);
+        self.save_picture(frame);
         self.resort();
         self.keys(ctx);
         self.toolbar(ctx);

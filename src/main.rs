@@ -3,6 +3,7 @@ mod analysis;
 mod app;
 mod help;
 mod lang;
+mod picture;
 mod plot;
 mod report;
 mod scan;

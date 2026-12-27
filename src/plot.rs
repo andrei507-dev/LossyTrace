@@ -78,7 +78,7 @@ impl Plot {
         let text = ui.visuals().text_color();
         let weak = ui.visuals().weak_text_color();
         let font = FontId::proportional(12.0);
-        let area = Rect::from_min_max(full.min + vec2(52.0, 20.0), full.max - vec2(62.0, 22.0));
+        let area = Rect::from_min_max(full.min + vec2(52.0, 26.0), full.max - vec2(62.0, 22.0));
         let side_w = (area.width() * 0.2).clamp(80.0, 190.0);
         let main = Rect::from_min_max(area.min, pos2(area.right() - side_w - 10.0, area.bottom()));
         let side = Rect::from_min_max(pos2(main.right() + 10.0, area.top()), area.max);

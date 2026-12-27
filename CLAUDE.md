@@ -9,6 +9,7 @@
 - `src/analysis.rs`: декодирование, спектр, поиск среза (`find_cliff`), правила оценки (`judge`)
 - `src/scan.rs`: обход папок, очередь, рабочие потоки
 - `src/app.rs`: главное окно; `src/plot.rs`: спектрограмма
+- `src/picture.rs`: картинка PNG, рисуется вне окна (OpenGL), 1800×1200
 - `src/help.rs`: окно справки; тексты в `src/help_ru.md` и `src/help_en.md`, встроены через `include_str!`
 - `src/lang.rs`: все тексты интерфейса, в том числе подсказки к оценкам
 - `src/report.rs`: таблица CSV

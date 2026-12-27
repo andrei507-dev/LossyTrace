@@ -84,6 +84,7 @@ pub struct Report {
 }
 
 /// Спектрограмма: `cols` столбцов по `bins` полос, дБ.
+#[derive(Clone)]
 pub struct Spectrogram {
     pub cols: usize,
     pub bins: usize,

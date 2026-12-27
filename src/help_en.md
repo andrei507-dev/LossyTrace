@@ -98,6 +98,7 @@ So a verdict is a reason to take a closer look, not a final judgment.
 - **Up and Down arrows:** go to the next or previous file. While the cursor is in the search box, the arrows do not move through the list.
 - **Click a column header:** sort. Click again to reverse the order. The “Details” column cannot be sorted.
 - **The border between the table and the spectrogram:** drag it to change the size.
+- **The “Back to list” button or the Esc key:** hide the spectrogram so that the list fills the window again.
 - **F1:** open this help. **Esc:** close it.
 
 The “Suspicious only” box keeps the “Suspicious” and “Doubtful” files in the list. The “Search” box looks in file and folder names.
@@ -105,7 +106,7 @@ The “Suspicious only” box keeps the “Suspicious” and “Doubtful” file
 ## Saving results
 
 - **Table.** The “Save table…” button creates a CSV file that opens in Excel. It contains what the list shows now, including the effect of the search and the “Suspicious only” box.
-- **Picture.** The “Save image…” button saves the spectrogram of the selected file as PNG. The picture is the same size as on the screen, so enlarge the window first if you want a big one.
+- **Picture.** The “Save image…” button saves the spectrogram of the selected file as PNG. The picture includes the file name, the verdict and the details, so you can show it to others right away. It is always 1800 by 1200 pixels, whatever the size of the window.
 
 ### Running without a window
 
