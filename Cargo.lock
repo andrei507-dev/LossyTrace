@@ -1610,6 +1610,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
+name = "lossytrace"
+version = "0.1.0"
+dependencies = [
+ "eframe",
+ "egui_extras",
+ "image",
+ "realfft",
+ "rfd",
+ "symphonia",
+ "symphonia-adapter-libopus",
+ "sys-locale",
+ "walkdir",
+ "winresource",
+]
+
+[[package]]
 name = "malloc_buf"
 version = "0.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2803,22 +2819,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dd538fb6910ac1099850255cf94a94df6551fbdd602454387d0adb2d1ca6dead"
 dependencies = [
  "serde",
-]
-
-[[package]]
-name = "spectroscope"
-version = "0.1.0"
-dependencies = [
- "eframe",
- "egui_extras",
- "image",
- "realfft",
- "rfd",
- "symphonia",
- "symphonia-adapter-libopus",
- "sys-locale",
- "walkdir",
- "winresource",
 ]
 
 [[package]]

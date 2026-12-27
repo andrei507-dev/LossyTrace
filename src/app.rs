@@ -443,7 +443,7 @@ impl App {
 
     fn save_table(&mut self) {
         let l = self.lang;
-        let d = rfd::FileDialog::new().add_filter("CSV", &["csv"]).set_file_name("Spectroscope.csv");
+        let d = rfd::FileDialog::new().add_filter("CSV", &["csv"]).set_file_name("LossyTrace.csv");
         if let Some(p) = d.save_file() {
             let it = self.order.iter().filter_map(|&i| self.rows[i].res.as_ref().map(|r| (self.rows[i].path.as_path(), r)));
             let ok = std::fs::write(&p, report::csv(l, it)).is_ok();

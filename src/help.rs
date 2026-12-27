@@ -19,7 +19,7 @@ pub fn focus(ctx: &egui::Context) {
 /// Рисует отдельное окно. Возвращает false, когда его закрыли.
 pub fn show(ctx: &egui::Context, l: Lang) -> bool {
     let builder = ViewportBuilder::default()
-        .with_title(l.s("Справка — Spectroscope", "Help — Spectroscope"))
+        .with_title(l.s("Справка — LossyTrace", "Help — LossyTrace"))
         .with_inner_size([720.0, 620.0])
         .with_min_inner_size([420.0, 300.0])
         .with_icon(crate::icon());

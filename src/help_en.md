@@ -112,7 +112,7 @@ The “Suspicious only” box keeps the “Suspicious” and “Doubtful” file
 
 For those who use the command line. The program checks a folder and writes the table straight away:
 
-- Spectroscope.exe --csv report.csv "D:\Music"
+- LossyTrace.exe --csv report.csv "D:\Music"
 
 You can list several folders and files. The table is in Russian if Windows is in Russian, otherwise in English. If a file with that name already exists, it is replaced.
 

@@ -1,11 +1,11 @@
 [package]
-name = "spectroscope"
+name = "lossytrace"
 version = "0.1.0"
 edition = "2021"
 description = "Audio spectrum quality checker"
 
 [[bin]]
-name = "Spectroscope"
+name = "LossyTrace"
 path = "src/main.rs"
 
 [dependencies]

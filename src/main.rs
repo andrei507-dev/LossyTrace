@@ -31,13 +31,13 @@ fn fix_restored(mut v: eframe::egui::ViewportBuilder) -> eframe::egui::ViewportB
 
 fn main() -> eframe::Result {
     let args: Vec<PathBuf> = std::env::args_os().skip(1).map(PathBuf::from).collect();
-    // Без окна: Spectroscope.exe --csv отчёт.csv папка [ещё папки]
+    // Без окна: LossyTrace.exe --csv отчёт.csv папка [ещё папки]
     if args.len() >= 3 && args[0].as_os_str() == "--csv" {
         std::process::exit(report::batch(&args[1], args[2..].to_vec()));
     }
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
-            .with_title("Spectroscope")
+            .with_title("LossyTrace")
             .with_inner_size(SIZE)
             .with_min_inner_size(MIN_SIZE)
             .with_icon(icon())
@@ -45,5 +45,5 @@ fn main() -> eframe::Result {
         window_builder: Some(Box::new(fix_restored)),
         ..Default::default()
     };
-    eframe::run_native("Spectroscope", options, Box::new(move |cc| Ok(Box::new(app::App::new(cc, args)))))
+    eframe::run_native("LossyTrace", options, Box::new(move |cc| Ok(Box::new(app::App::new(cc, args)))))
 }
